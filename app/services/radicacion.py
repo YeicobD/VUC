@@ -33,14 +33,52 @@ def generar_numero_radicado(session: Session, tipo: str, fecha: date | None = No
     return f"{prefijo}-{fecha.year}-{secuencial:05d}"
 
 
-def obtener_o_crear_persona(session: Session, nombre: str, **datos) -> Persona:
-    """Busca una persona por nombre exacto; si no existe la crea."""
+def obtener_o_crear_persona(
+    session: Session,
+    nombre: str,
+    numero_documento: str | None = None,
+    tipo_documento: str | None = None,
+    **datos,
+) -> Persona:
+    """
+    Busca una persona priorizando el número de documento (identificador único);
+    si no hay documento, busca por nombre exacto. Si no existe, la crea.
+    Si existe por documento pero el nombre cambió, actualiza el nombre.
+    """
     nombre = nombre.strip()
-    persona = session.query(Persona).filter(func.lower(Persona.nombre) == nombre.lower()).first()
+    numero_documento = numero_documento.strip() if numero_documento else None
+
+    persona = None
+    if numero_documento:
+        persona = (
+            session.query(Persona)
+            .filter(Persona.numero_documento == numero_documento)
+            .first()
+        )
+        if persona and nombre and persona.nombre.lower() != nombre.lower():
+            persona.nombre = nombre  # Mantener el nombre más reciente
+
     if persona is None:
-        persona = Persona(nombre=nombre, **datos)
+        persona = (
+            session.query(Persona)
+            .filter(func.lower(Persona.nombre) == nombre.lower())
+            .first()
+        )
+        # Si existía solo por nombre y ahora llega con documento, completarlo
+        if persona and numero_documento and not persona.numero_documento:
+            persona.numero_documento = numero_documento
+            persona.tipo_documento = tipo_documento
+
+    if persona is None:
+        persona = Persona(
+            nombre=nombre,
+            numero_documento=numero_documento,
+            tipo_documento=tipo_documento,
+            **datos,
+        )
         session.add(persona)
         session.flush()
+
     return persona
 
 
@@ -51,7 +89,11 @@ def radicar_correspondencia(
     asunto: str,
     remitente_nombre: str,
     usuario_id: int,
+    remitente_tipo_doc: str | None = None,
+    remitente_num_doc: str | None = None,
     destinatario_nombre: str | None = None,
+    destinatario_tipo_doc: str | None = None,
+    destinatario_num_doc: str | None = None,
     dependencia_id: int | None = None,
     num_folios: int = 1,
     descripcion_anexos: str | None = None,
@@ -61,7 +103,7 @@ def radicar_correspondencia(
     Radica una nueva correspondencia:
     1. Genera el número de radicado automáticamente.
     2. Registra fecha y hora de recepción.
-    3. Crea remitente/destinatario si no existen.
+    3. Crea remitente/destinatario si no existen (identificados por documento).
     4. Crea el primer registro de trámite (estado: recibido).
     """
     if not asunto or not asunto.strip():
@@ -71,9 +113,17 @@ def radicar_correspondencia(
     if num_folios < 0:
         raise ValueError("El número de folios no puede ser negativo.")
 
-    remitente = obtener_o_crear_persona(session, remitente_nombre)
+    remitente = obtener_o_crear_persona(
+        session, remitente_nombre,
+        numero_documento=remitente_num_doc,
+        tipo_documento=remitente_tipo_doc,
+    )
     destinatario = (
-        obtener_o_crear_persona(session, destinatario_nombre)
+        obtener_o_crear_persona(
+            session, destinatario_nombre,
+            numero_documento=destinatario_num_doc,
+            tipo_documento=destinatario_tipo_doc,
+        )
         if destinatario_nombre and destinatario_nombre.strip()
         else None
     )

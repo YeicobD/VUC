@@ -20,6 +20,8 @@ class Persona(Base):
     id = Column(Integer, primary_key=True)
     nombre = Column(String(200), nullable=False)
     tipo = Column(String(20), nullable=False, default="natural")  # natural | juridica
+    tipo_documento = Column(String(10))  # CC | NIT | CE | PAS | TI
+    numero_documento = Column(String(30), index=True)
     empresa = Column(String(200))
     cargo = Column(String(100))
     correo = Column(String(150))

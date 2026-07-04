@@ -53,24 +53,45 @@ class RegistroFrame(ctk.CTkFrame):
         self.destinatario = ctk.CTkEntry(self, placeholder_text="Nombre del destinatario")
         self.destinatario.grid(row=4, column=1, sticky="ew", padx=(8, 0), pady=(0, 12))
 
+        # Documento de identidad (opcional)
+        tipos_doc = ["—", "NIT", "CC", "CE", "PAS", "TI"]
+
+        self._label("Documento del remitente (opcional)", 5, 0)
+        fila_doc_rem = ctk.CTkFrame(self, fg_color="transparent")
+        fila_doc_rem.grid(row=6, column=0, sticky="ew", padx=(0, 8), pady=(0, 12))
+        fila_doc_rem.grid_columnconfigure(1, weight=1)
+        self.remitente_tipo_doc = ctk.CTkOptionMenu(fila_doc_rem, values=tipos_doc, width=90)
+        self.remitente_tipo_doc.grid(row=0, column=0, padx=(0, 8))
+        self.remitente_num_doc = ctk.CTkEntry(fila_doc_rem, placeholder_text="Número (NIT o cédula)")
+        self.remitente_num_doc.grid(row=0, column=1, sticky="ew")
+
+        self._label("Documento del destinatario (opcional)", 5, 1)
+        fila_doc_des = ctk.CTkFrame(self, fg_color="transparent")
+        fila_doc_des.grid(row=6, column=1, sticky="ew", padx=(8, 0), pady=(0, 12))
+        fila_doc_des.grid_columnconfigure(1, weight=1)
+        self.destinatario_tipo_doc = ctk.CTkOptionMenu(fila_doc_des, values=tipos_doc, width=90)
+        self.destinatario_tipo_doc.grid(row=0, column=0, padx=(0, 8))
+        self.destinatario_num_doc = ctk.CTkEntry(fila_doc_des, placeholder_text="Número (NIT o cédula)")
+        self.destinatario_num_doc.grid(row=0, column=1, sticky="ew")
+
         # Asunto
-        self._label("Asunto *", 5, 0)
+        self._label("Asunto *", 7, 0)
         self.asunto = ctk.CTkEntry(self, placeholder_text="Descripción breve del documento")
-        self.asunto.grid(row=6, column=0, columnspan=2, sticky="ew", pady=(0, 12))
+        self.asunto.grid(row=8, column=0, columnspan=2, sticky="ew", pady=(0, 12))
 
         # Folios / Anexos
-        self._label("Número de folios", 7, 0)
+        self._label("Número de folios", 9, 0)
         self.folios = ctk.CTkEntry(self, placeholder_text="1")
-        self.folios.grid(row=8, column=0, sticky="ew", padx=(0, 8), pady=(0, 12))
+        self.folios.grid(row=10, column=0, sticky="ew", padx=(0, 8), pady=(0, 12))
 
-        self._label("Anexos", 7, 1)
+        self._label("Anexos", 9, 1)
         self.anexos = ctk.CTkEntry(self, placeholder_text="Ej: 1 CD, 2 planos")
-        self.anexos.grid(row=8, column=1, sticky="ew", padx=(8, 0), pady=(0, 12))
+        self.anexos.grid(row=10, column=1, sticky="ew", padx=(8, 0), pady=(0, 12))
 
         # Observaciones
-        self._label("Observaciones", 9, 0)
+        self._label("Observaciones", 11, 0)
         self.observaciones = ctk.CTkTextbox(self, height=70)
-        self.observaciones.grid(row=10, column=0, columnspan=2, sticky="ew", pady=(0, 16))
+        self.observaciones.grid(row=12, column=0, columnspan=2, sticky="ew", pady=(0, 16))
 
         # Botón radicar
         self.btn_radicar = ctk.CTkButton(
@@ -78,11 +99,11 @@ class RegistroFrame(ctk.CTkFrame):
             font=ctk.CTkFont(size=14, weight="bold"),
             command=self._radicar,
         )
-        self.btn_radicar.grid(row=11, column=0, columnspan=2, sticky="ew")
+        self.btn_radicar.grid(row=13, column=0, columnspan=2, sticky="ew")
 
         # Resultado
         self.resultado = ctk.CTkLabel(self, text="", font=ctk.CTkFont(size=13))
-        self.resultado.grid(row=12, column=0, columnspan=2, pady=(12, 0))
+        self.resultado.grid(row=14, column=0, columnspan=2, pady=(12, 0))
 
     def _label(self, texto: str, fila: int, columna: int):
         etiqueta = ctk.CTkLabel(self, text=texto, anchor="w")
@@ -105,12 +126,18 @@ class RegistroFrame(ctk.CTkFrame):
 
         try:
             with get_session() as session:
+                tipo_doc_rem = self.remitente_tipo_doc.get()
+                tipo_doc_des = self.destinatario_tipo_doc.get()
                 correspondencia = radicar_correspondencia(
                     session,
                     tipo=tipo,
                     asunto=self.asunto.get(),
                     remitente_nombre=self.remitente.get(),
+                    remitente_tipo_doc=tipo_doc_rem if tipo_doc_rem != "—" else None,
+                    remitente_num_doc=self.remitente_num_doc.get() or None,
                     destinatario_nombre=self.destinatario.get() or None,
+                    destinatario_tipo_doc=tipo_doc_des if tipo_doc_des != "—" else None,
+                    destinatario_num_doc=self.destinatario_num_doc.get() or None,
                     dependencia_id=dependencia_id,
                     num_folios=folios,
                     descripcion_anexos=self.anexos.get() or None,
@@ -134,6 +161,10 @@ class RegistroFrame(ctk.CTkFrame):
     def _limpiar(self):
         self.remitente.delete(0, "end")
         self.destinatario.delete(0, "end")
+        self.remitente_num_doc.delete(0, "end")
+        self.destinatario_num_doc.delete(0, "end")
+        self.remitente_tipo_doc.set("—")
+        self.destinatario_tipo_doc.set("—")
         self.asunto.delete(0, "end")
         self.folios.delete(0, "end")
         self.anexos.delete(0, "end")

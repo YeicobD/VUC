@@ -50,13 +50,20 @@ class DetalleVentana(ctk.CTkToplevel):
                 self.destroy()
                 return
 
+            def _persona_texto(p):
+                if p is None:
+                    return "—"
+                if p.numero_documento:
+                    return f"{p.nombre} ({p.tipo_documento or 'Doc'} {p.numero_documento})"
+                return p.nombre
+
             datos = {
                 "radicado": c.numero_radicado,
                 "tipo": TIPOS_LABELS.get(c.tipo, c.tipo),
                 "fecha": c.fecha_recepcion.strftime("%Y-%m-%d"),
                 "hora": c.hora_recepcion.strftime("%H:%M"),
-                "remitente": c.remitente.nombre if c.remitente else "—",
-                "destinatario": c.destinatario.nombre if c.destinatario else "—",
+                "remitente": _persona_texto(c.remitente),
+                "destinatario": _persona_texto(c.destinatario),
                 "asunto": c.asunto,
                 "folios": str(c.num_folios),
                 "anexos": c.descripcion_anexos or "—",
