@@ -98,7 +98,30 @@ class ConsultasFrame(ctk.CTkFrame):
         self.tabla.grid(row=0, column=0, sticky="nsew", padx=(8, 0), pady=8)
         scroll.grid(row=0, column=1, sticky="ns", pady=8, padx=(0, 8))
 
+        # Doble clic sobre una fila abre el detalle del radicado
+        self.tabla.bind("<Double-1>", self._abrir_detalle)
+
+        ayuda = ctk.CTkLabel(
+            self, text="Doble clic sobre un radicado para ver el detalle y gestionar el trámite",
+            text_color="gray", font=ctk.CTkFont(size=11),
+        )
+        ayuda.grid(row=4, column=0, sticky="w", pady=(4, 0))
+
     # ------------------------------------------------------------ acciones
+    def _abrir_detalle(self, event=None):
+        seleccion = self.tabla.selection()
+        if not seleccion:
+            return
+        indice = self.tabla.index(seleccion[0])
+        correspondencia = self.registros[indice]
+
+        from app.ui.detalle_view import DetalleVentana
+        DetalleVentana(
+            self, correspondencia.id,
+            usuario_id=self.usuario_id,
+            al_cerrar=self._buscar,
+        )
+
     def _filtros_actuales(self) -> dict:
         tipo_map = {v: k for k, v in TIPOS_LABELS.items()}
         estado_map = {v: k for k, v in ESTADOS_LABELS.items()}

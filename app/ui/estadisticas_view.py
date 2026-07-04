@@ -45,6 +45,50 @@ class EstadisticasFrame(ctk.CTkFrame):
         for nombre, cantidad in stats["por_dependencia"][:8]:
             self._fila_dato(frame_dep, nombre, cantidad, stats["total"])
 
+        # Gráfica de volumen mensual
+        self._grafica_mensual(stats["por_mes"], fila=3)
+
+    def _grafica_mensual(self, por_mes: dict, fila: int):
+        """Gráfica de barras del volumen mensual, dibujada con canvas nativo."""
+        import tkinter as tk
+
+        frame = ctk.CTkFrame(self, corner_radius=12)
+        frame.grid(row=fila, column=0, columnspan=3, sticky="ew", padx=6, pady=(16, 0))
+
+        ctk.CTkLabel(
+            frame, text="Volumen mensual de radicados",
+            font=ctk.CTkFont(size=14, weight="bold"),
+        ).pack(anchor="w", padx=14, pady=(12, 4))
+
+        meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun",
+                 "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
+        valores = [por_mes.get(f"{m:02d}", 0) for m in range(1, 13)]
+        maximo = max(valores) if any(valores) else 1
+
+        ancho, alto = 760, 160
+        canvas = tk.Canvas(frame, width=ancho, height=alto,
+                           bg="#EBEBEB", highlightthickness=0)
+        canvas.pack(padx=14, pady=(0, 14))
+
+        margen, base = 20, alto - 28
+        ancho_barra = (ancho - 2 * margen) / 12 * 0.6
+        paso = (ancho - 2 * margen) / 12
+
+        for i, (mes, valor) in enumerate(zip(meses, valores)):
+            x = margen + i * paso + paso / 2
+            altura_barra = (valor / maximo) * (base - 30) if maximo else 0
+            if valor > 0:
+                canvas.create_rectangle(
+                    x - ancho_barra / 2, base - altura_barra,
+                    x + ancho_barra / 2, base,
+                    fill="#2A6FB0", outline="",
+                )
+                canvas.create_text(x, base - altura_barra - 10,
+                                   text=str(valor), font=("Segoe UI", 9, "bold"),
+                                   fill="#333333")
+            canvas.create_text(x, base + 14, text=mes,
+                               font=("Segoe UI", 9), fill="#666666")
+
     def _tarjeta(self, titulo: str, valor: str, fila: int, columna: int):
         tarjeta = ctk.CTkFrame(self, corner_radius=12)
         tarjeta.grid(row=fila, column=columna, sticky="ew", padx=6, pady=(0, 16))
