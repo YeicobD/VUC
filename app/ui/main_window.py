@@ -14,9 +14,10 @@ ctk.set_default_color_theme("blue")
 
 
 class MainWindow(ctk.CTk):
-    def __init__(self, usuario_id: int = 1):
+    def __init__(self, usuario: dict):
         super().__init__()
-        self.usuario_id = usuario_id
+        self.usuario = usuario
+        self.usuario_id = usuario["id"]
 
         self.title(f"{EMPRESA['sistema']} - {EMPRESA['nombre']}")
         self.geometry("1200x720")
@@ -51,11 +52,21 @@ class MainWindow(ctk.CTk):
         self.btn_consultas = self._boton_nav("Consultas y reportes", self.mostrar_consultas, 3)
         self.btn_estadisticas = self._boton_nav("Estadísticas", self.mostrar_estadisticas, 4)
 
+        if self.usuario["rol"] == "admin":
+            self.btn_admin = self._boton_nav("Administración", self.mostrar_admin, 5)
+
+        sesion = ctk.CTkLabel(
+            self.sidebar,
+            text=f"Sesión: {self.usuario['nombre']}\nRol: {self.usuario['rol']}",
+            font=ctk.CTkFont(size=11), text_color="gray", justify="left",
+        )
+        sesion.grid(row=7, column=0, padx=20, pady=(0, 4), sticky="sw")
+
         version = ctk.CTkLabel(
             self.sidebar, text="v1.0 - Fase 1",
             font=ctk.CTkFont(size=11), text_color="gray",
         )
-        version.grid(row=7, column=0, padx=20, pady=16, sticky="w")
+        version.grid(row=8, column=0, padx=20, pady=(0, 16), sticky="w")
 
     def _boton_nav(self, texto: str, comando, fila: int) -> ctk.CTkButton:
         boton = ctk.CTkButton(
@@ -89,3 +100,7 @@ class MainWindow(ctk.CTk):
 
     def mostrar_estadisticas(self):
         self._cambiar_frame(EstadisticasFrame)
+
+    def mostrar_admin(self):
+        from app.ui.admin_view import AdminFrame
+        self._cambiar_frame(AdminFrame)
